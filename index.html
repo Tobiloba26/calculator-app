@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f0f0f" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Calculator" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>Multi-Tool Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f0f0f;
+    color: #f0f0f0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: env(safe-area-inset-top, 1rem) 1rem env(safe-area-inset-bottom, 1rem);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  h1 {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #666;
+    margin-bottom: 1.25rem;
+    text-align: center;
+  }
+
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    background: #1a1a1a;
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 1.25rem;
+  }
+
+  .tab-btn {
+    padding: 9px 4px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #666;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tab-btn svg { opacity: 0.5; transition: opacity 0.18s; }
+  .tab-btn.active { background: #2a2a2a; color: #f0f0f0; }
+  .tab-btn.active svg { opacity: 1; }
+  .tab-btn:hover:not(.active) { color: #999; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: #1a1a1a;
+    border-radius: 20px;
+    padding: 1.25rem;
+  }
+
+  .calc-display {
+    background: #111;
+    border-radius: 14px;
+    padding: 1rem 1.25rem 1.1rem;
+    margin-bottom: 12px;
+    text-align: right;
+    min-height: 88px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .calc-expr { font-size: 13px; color: #555; min-height: 18px; margin-bottom: 4px; word-break: break-all; }
+  .calc-val { font-size: 40px; font-weight: 300; letter-spacing: -0.02em; color: #f0f0f0; word-break: break-all; line-height: 1; }
+
+  .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+  .cbtn {
+    padding: 0;
+    height: 64px;
+    border: none;
+    border-radius: 14px;
+    background: #252525;
+    color: #f0f0f0;
+    font-size: 20px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: background 0.1s, transform 0.08s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .cbtn:active { transform: scale(0.94); background: #333; }
+  .cbtn:hover { background: #2e2e2e; }
+  .cbtn.func { background: #2a2a2a; color: #aaa; font-size: 16px; }
+  .cbtn.op { background: #1e3a5f; color: #5ba3f5; font-size: 22px; }
+  .cbtn.op:active { background: #25477a; }
+  .cbtn.eq { background: #5ba3f5; color: #fff; font-size: 22px; }
+  .cbtn.eq:active { background: #74b5f8; }
+  .cbtn.wide { grid-column: span 2; justify-content: flex-start; padding-left: 24px; }
+
+  .field { margin-bottom: 1rem; }
+  .field label { display: block; font-size: 12px; color: #666; margin-bottom: 6px; letter-spacing: 0.04em; }
+
+  .field input, .field select {
+    width: 100%;
+    padding: 11px 14px;
+    background: #111;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    color: #f0f0f0;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.15s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .field input:focus, .field select:focus { border-color: #5ba3f5; }
+  .field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+    cursor: pointer;
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .result-box {
+    background: #111;
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    margin-top: 4px;
+  }
+
+  .result-label { font-size: 11px; color: #555; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
+  .result-val { font-size: 30px; font-weight: 300; color: #f0f0f0; letter-spacing: -0.01em; }
+  .result-sub { font-size: 13px; color: #666; margin-top: 5px; }
+
+  .bmi-bar-wrap { margin-top: 1.1rem; }
+  .bmi-bar {
+    height: 8px;
+    border-radius: 99px;
+    background: linear-gradient(to right, #5ba3f5 0%, #5ba3f5 25%, #4ade80 25%, #4ade80 50%, #fbbf24 50%, #fbbf24 75%, #f87171 75%);
+    position: relative;
+  }
+
+  .bmi-needle {
+    position: absolute;
+    top: -5px;
+    width: 4px;
+    height: 18px;
+    background: #fff;
+    border-radius: 2px;
+    transform: translateX(-50%);
+    transition: left 0.35s ease;
+    box-shadow: 0 0 6px rgba(0,0,0,0.6);
+  }
+
+  .bmi-labels { display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; color: #555; }
+  .bmi-labels span { text-align: center; flex: 1; line-height: 1.4; }
+
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+
+  /* Install banner */
+  #install-banner {
+    display: none;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  #install-banner p { font-size: 13px; color: #aaa; flex: 1; }
+  #install-banner p span { color: #f0f0f0; font-weight: 500; }
+
+  .install-btn {
+    padding: 8px 16px;
+    background: #5ba3f5;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .install-btn:active { background: #74b5f8; }
+
+  .dismiss-btn {
+    background: none;
+    border: none;
+    color: #555;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+  }
+
+  @media (max-width: 480px) {
+    .cbtn { height: 56px; font-size: 18px; }
+    .calc-val { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <h1>Multi-Tool Calculator</h1>
+
+  <!-- Install to home screen banner -->
+  <div id="install-banner">
+    <p><span>Add to home screen</span> — use it like an app</p>
+    <button class="install-btn" id="install-btn">Install</button>
+    <button class="dismiss-btn" id="dismiss-btn">✕</button>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('calc')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h2M14 8h2M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
+      Calc
+    </button>
+    <button class="tab-btn" onclick="switchTab('unit')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L4 7m3-3l3 3M17 8v12m0 0l3-3m-3 3l-3-3"/></svg>
+      Convert
+    </button>
+    <button class="tab-btn" onclick="switchTab('age')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      Age
+    </button>
+    <button class="tab-btn" onclick="switchTab('bmi')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      BMI
+    </button>
+  </div>
+
+  <!-- CALCULATOR -->
+  <div class="panel active card" id="panel-calc">
+    <div class="calc-display">
+      <div class="calc-expr" id="calc-expr"></div>
+      <div class="calc-val" id="calc-val">0</div>
+    </div>
+    <div class="calc-grid">
+      <button class="cbtn func" onclick="calcClear()">C</button>
+      <button class="cbtn func" onclick="calcSign()">+/−</button>
+      <button class="cbtn func" onclick="calcPercent()">%</button>
+      <button class="cbtn op" onclick="calcOp('/')">÷</button>
+      <button class="cbtn" onclick="calcNum('7')">7</button>
+      <button class="cbtn" onclick="calcNum('8')">8</button>
+      <button class="cbtn" onclick="calcNum('9')">9</button>
+      <button class="cbtn op" onclick="calcOp('*')">×</button>
+      <button class="cbtn" onclick="calcNum('4')">4</button>
+      <button class="cbtn" onclick="calcNum('5')">5</button>
+      <button class="cbtn" onclick="calcNum('6')">6</button>
+      <button class="cbtn op" onclick="calcOp('-')">−</button>
+      <button class="cbtn" onclick="calcNum('1')">1</button>
+      <button class="cbtn" onclick="calcNum('2')">2</button>
+      <button class="cbtn" onclick="calcNum('3')">3</button>
+      <button class="cbtn op" onclick="calcOp('+')">+</button>
+      <button class="cbtn wide" onclick="calcNum('0')">0</button>
+      <button class="cbtn" onclick="calcDot()">.</button>
+      <button class="cbtn eq" onclick="calcEquals()">=</button>
+    </div>
+  </div>
+
+  <!-- UNIT CONVERTER -->
+  <div class="panel card" id="panel-unit">
+    <div class="field">
+      <label>Category</label>
+      <select id="unit-cat" onchange="updateUnitOptions()">
+        <option value="length">Length</option>
+        <option value="weight">Weight</option>
+        <option value="temp">Temperature</option>
+        <option value="speed">Speed</option>
+      </select>
+    </div>
+    <div class="two-col">
+      <div class="field"><label>From</label><select id="unit-from" onchange="doConvert()"></select></div>
+      <div class="field"><label>To</label><select id="unit-to" onchange="doConvert()"></select></div>
+    </div>
+    <div class="field">
+      <label>Value</label>
+      <input type="number" id="unit-val" value="1" oninput="doConvert()" />
+    </div>
+    <div class="result-box">
+      <div class="result-label">Result</div>
+      <div class="result-val" id="unit-result">—</div>
+    </div>
+  </div>
+
+  <!-- AGE CALCULATOR -->
+  <div class="panel card" id="panel-age">
+    <div class="field">
+      <label>Date of birth</label>
+      <input type="date" id="age-dob" oninput="calcAge()" />
+    </div>
+    <div class="field">
+      <label>Calculate age as of</label>
+      <input type="date" id="age-to" oninput="calcAge()" />
+    </div>
+    <div class="result-box" id="age-result-box" style="display:none">
+      <div class="result-label">Age</div>
+      <div class="result-val" id="age-years"></div>
+      <div class="result-sub" id="age-detail"></div>
+      <div class="result-sub" id="age-days" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- BMI CALCULATOR -->
+  <div class="panel card" id="panel-bmi">
+    <div class="two-col">
+      <div class="field"><label>Height (cm)</label><input type="number" id="bmi-h" value="170" oninput="calcBMI()" /></div>
+      <div class="field"><label>Weight (kg)</label><input type="number" id="bmi-w" value="70" oninput="calcBMI()" /></div>
+    </div>
+    <div class="result-box">
+      <div class="result-label">Your BMI</div>
+      <div class="result-val" id="bmi-val">—</div>
+      <div class="result-sub" id="bmi-cat"></div>
+      <div class="bmi-bar-wrap">
+        <div class="bmi-bar"><div class="bmi-needle" id="bmi-needle" style="left:0%"></div></div>
+        <div class="bmi-labels">
+          <span>Under-<br>weight</span>
+          <span>Normal<br>weight</span>
+          <span>Over-<br>weight</span>
+          <span>Obese</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// SERVICE WORKER
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+// INSTALL BANNER
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+document.getElementById('dismiss-btn').addEventListener('click', () => {
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+// TABS
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', ['calc','unit','age','bmi'][i]===id));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id==='panel-'+id));
+  if(id==='unit') updateUnitOptions();
+  if(id==='bmi') calcBMI();
+}
+
+// CALCULATOR
+let cs = { display:'0', expr:'', pending:null, op:null, fresh:true };
+function cu() { document.getElementById('calc-val').textContent=cs.display; document.getElementById('calc-expr').textContent=cs.expr; }
+function calcNum(n) { if(cs.fresh){cs.display=n;cs.fresh=false;}else cs.display=cs.display==='0'?n:cs.display+n; cu(); }
+function calcDot() { if(cs.fresh){cs.display='0.';cs.fresh=false;}else if(!cs.display.includes('.'))cs.display+='.'; cu(); }
+function calcOp(op) {
+  if(cs.op&&!cs.fresh) calcEquals(true);
+  cs.pending=parseFloat(cs.display); cs.op=op;
+  cs.expr=cs.display+' '+{'+':'+','-':'−','*':'×','/':'÷'}[op];
+  cs.fresh=true; cu();
+}
+function calcEquals(chain) {
+  if(!cs.op) return;
+  let a=cs.pending, b=parseFloat(cs.display), r;
+  if(cs.op==='+') r=a+b; else if(cs.op==='-') r=a-b; else if(cs.op==='*') r=a*b; else r=b===0?'Error':a/b;
+  let rs=typeof r==='number'?parseFloat(r.toPrecision(12)).toString():r;
+  cs.expr=cs.expr+' '+cs.display+' ='; cs.display=rs; cs.fresh=true;
+  if(!chain){cs.pending=null;cs.op=null;} cu();
+}
+function calcClear() { cs={display:'0',expr:'',pending:null,op:null,fresh:true}; cu(); }
+function calcSign() { if(cs.display!=='0'&&cs.display!=='Error'){cs.display=(parseFloat(cs.display)*-1).toString(); cu();} }
+function calcPercent() { cs.display=(parseFloat(cs.display)/100).toString(); cu(); }
+
+// UNIT CONVERTER
+const units = {
+  length:{km:1000,m:1,cm:0.01,mm:0.001,mi:1609.344,yd:0.9144,ft:0.3048,inch:0.0254},
+  weight:{kg:1,g:0.001,mg:0.000001,lb:0.453592,oz:0.028349,stone:6.35029},
+  speed:{'km/h':1,'m/s':3.6,mph:1.60934,knot:1.852}
+};
+const unitNames = {
+  length:['km','m','cm','mm','mi','yd','ft','inch'],
+  weight:['kg','g','mg','lb','oz','stone'],
+  temp:['°C','°F','K'],
+  speed:['km/h','m/s','mph','knot']
+};
+function updateUnitOptions() {
+  let cat=document.getElementById('unit-cat').value, opts=unitNames[cat];
+  ['unit-from','unit-to'].forEach((id,i)=>{
+    let sel=document.getElementById(id); sel.innerHTML='';
+    opts.forEach((u,j)=>{let o=document.createElement('option');o.value=u;o.textContent=u;if(i===1&&j===1)o.selected=true;sel.appendChild(o);});
+  });
+  doConvert();
+}
+function doConvert() {
+  let cat=document.getElementById('unit-cat').value, from=document.getElementById('unit-from').value;
+  let to=document.getElementById('unit-to').value, val=parseFloat(document.getElementById('unit-val').value);
+  if(isNaN(val)){document.getElementById('unit-result').textContent='—';return;}
+  let result;
+  if(cat==='temp'){
+    let c=from==='°C'?val:from==='°F'?(val-32)*5/9:val-273.15;
+    result=to==='°C'?c:to==='°F'?c*9/5+32:c+273.15;
+  } else { result=(val*units[cat][from])/units[cat][to]; }
+  document.getElementById('unit-result').textContent=parseFloat(result.toPrecision(8))+' '+to;
+}
+updateUnitOptions();
+
+// AGE CALCULATOR
+function calcAge() {
+  let dob=document.getElementById('age-dob').value, to=document.getElementById('age-to').value;
+  if(!dob||!to){document.getElementById('age-result-box').style.display='none';return;}
+  let d1=new Date(dob),d2=new Date(to);
+  if(d2<d1){document.getElementById('age-result-box').style.display='none';return;}
+  let y=d2.getFullYear()-d1.getFullYear(),m=d2.getMonth()-d1.getMonth(),d=d2.getDate()-d1.getDate();
+  if(d<0){m--;d+=new Date(d2.getFullYear(),d2.getMonth(),0).getDate();}
+  if(m<0){y--;m+=12;}
+  let diff=Math.floor((d2-d1)/(1000*60*60*24));
+  document.getElementById('age-years').textContent=y+' years';
+  document.getElementById('age-detail').textContent=m+' months, '+d+' days';
+  document.getElementById('age-days').textContent="That's "+diff.toLocaleString()+' total days';
+  document.getElementById('age-result-box').style.display='block';
+}
+document.getElementById('age-to').value=new Date().toISOString().slice(0,10);
+
+// BMI
+function calcBMI() {
+  let h=parseFloat(document.getElementById('bmi-h').value), w=parseFloat(document.getElementById('bmi-w').value);
+  if(!h||!w||h<=0||w<=0){document.getElementById('bmi-val').textContent='—';return;}
+  let bmi=w/((h/100)*(h/100)), cat, pct;
+  if(bmi<18.5){cat='Underweight';pct=bmi/18.5*25;}
+  else if(bmi<25){cat='Normal weight';pct=25+(bmi-18.5)/6.5*25;}
+  else if(bmi<30){cat='Overweight';pct=50+(bmi-25)/5*25;}
+  else{cat='Obese';pct=75+Math.min((bmi-30)/10,1)*25;}
+  document.getElementById('bmi-val').textContent=bmi.toFixed(1);
+  document.getElementById('bmi-cat').textContent=cat;
+  document.getElementById('bmi-needle').style.left=Math.min(pct,97)+'%';
+}
+calcBMI();
+</script>
+</body>
+</html>
